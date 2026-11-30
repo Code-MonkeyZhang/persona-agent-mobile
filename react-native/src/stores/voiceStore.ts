@@ -223,7 +223,7 @@ export const useVoiceStore = create<VoiceStore>()(
           logger.debug(`[TTS] synthesized, audio size=${audio.byteLength}`);
           const filePath = await writeAudioFile(audio);
           logger.debug(`[TTS] audio written to ${filePath}`);
-          getAudioPlayer().play(filePath);
+          await getAudioPlayer().play(filePath);
         } catch (err) {
           logger.error(
             `[TTS] speak failed: ${err instanceof Error ? err.message : err}`
