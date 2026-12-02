@@ -111,14 +111,13 @@ const FloatingInputBar: React.FC<FloatingInputBarProps> = ({
         <View style={styles.buttonRow}>
           <View style={styles.leftGroup}>
             <CustomAddFileComponent onFileSelected={onFileSelected} />
-            {activeModel ? (
-              <ModelPicker
-                providers={providers}
-                value={activeModel}
-                agentDefault={agentDefault}
-                onPick={onPickModel}
-              />
-            ) : null}
+            {/* 没有生效模型时入口也要在，角色没有默认模型时用户靠它选一个 */}
+            <ModelPicker
+              providers={providers}
+              value={activeModel}
+              agentDefault={agentDefault}
+              onPick={onPickModel}
+            />
             <ContextUsageShell />
           </View>
           <CustomSendComponent

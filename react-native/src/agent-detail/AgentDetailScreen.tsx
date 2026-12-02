@@ -291,7 +291,7 @@ const AgentDetailScreen: React.FC<Props> = ({ route, navigation }) => {
           >
             <Text style={styles.rowLabel}>{t('agent.defaultModel')}</Text>
             <Text style={styles.rowValueMono} numberOfLines={1}>
-              {agent.defaultModel.model}
+              {agent.defaultModel?.model ?? t('agent.defaultModelNone')}
             </Text>
             <ChevronRight size={14} color={colors.textTertiary} />
           </TouchableOpacity>

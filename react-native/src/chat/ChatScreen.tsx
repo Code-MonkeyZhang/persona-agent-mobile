@@ -126,6 +126,8 @@ function ChatScreen(): React.JSX.Element {
   /** agent 默认模型与供应商清单，进页各拉一次，模型入口、弹层与看图提示共用 */
   const [agentDefault, setAgentDefault] = useState<ModelConfig | null>(null);
   const [providers, setProviders] = useState<ProviderStatus[]>([]);
+  /** agent 详情是否已到手，没到手前 activeModel 为空不代表没有模型，发送预检据此放行 */
+  const [agentLoaded, setAgentLoaded] = useState(false);
   /** 非视觉横幅的数据源，当前生效模型与供应商视觉清单任一取不到就不出横幅 */
   const [modelNoVision, setModelNoVision] = useState(false);
   /** 情绪气泡的每角色微调偏移，来自 agent 配置，取不到时按零偏移 */
@@ -349,8 +351,12 @@ function ChatScreen(): React.JSX.Element {
     prevMessageCountRef.current = messages.length;
   }, [messages, chatStatus, scroll]);
 
+  // ==================== 模型数据源 ====================
+  /** 当前生效模型，发送预检、模型入口、弹层选中态与看图提示共用同一套判断 */
+  const activeModel = useActiveModel(agentDefault);
+
   // ==================== 消息发送 ====================
-  /** 发送流程：连接未建立当场提示保留正文，上传期间再点发送提示稍等，附件先压缩再统一起传，
+  /** 发送流程：连接未建立或没有可用模型时当场提示保留正文，上传期间再点发送提示稍等，附件先压缩再统一起传，
    *  落定即清空草稿并在后台发出消息，网络成败由 chatStore 回滚生成态与提示兜底，
    *  乐观用户气泡保留在聊天记录里。消息只用 uploadAll 的返回值组装，上传落定的哈希与元数据不在旧快照里读 */
   const handleSend = useCallback(
@@ -358,6 +364,12 @@ function ChatScreen(): React.JSX.Element {
       if (!isConnected()) {
         logger.warn('[inputBox] send blocked, ws not connected');
         notify.warn('chat.notConnected');
+        return false;
+      }
+      /** 角色没有默认模型又还没选过时服务端发不出回合，这里在本地先拦下，正文留在输入框 */
+      if (agentLoaded && !activeModel) {
+        logger.warn('[inputBox] send blocked, no model for the turn');
+        notify.warn('chat.modelMissing');
         return false;
       }
       if (attachments.isUploading) {
@@ -383,15 +395,12 @@ function ChatScreen(): React.JSX.Element {
       useChatStore.getState().sendMessage(text, settled);
       return true;
     },
-    [scroll, attachments]
+    [scroll, attachments, agentLoaded, activeModel]
   );
 
   const handleStop = useCallback(() => {
     useChatStore.getState().stopGeneration();
   }, []);
-
-  // ==================== 模型数据源 ====================
-  const activeModel = useActiveModel(agentDefault);
 
   /** agent 默认模型与供应商清单并行拉取，任一失败只影响它自己的消费方。
    *  agent 详情到手的两个消费方是模型入口的回落值与气泡偏移 */
@@ -423,6 +432,7 @@ function ChatScreen(): React.JSX.Element {
           y: agent.bubbleOffsetY ?? 0,
         });
       }
+      setAgentLoaded(agent !== null);
       setProviders(providerList);
     })();
     return () => {

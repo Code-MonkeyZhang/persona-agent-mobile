@@ -38,8 +38,8 @@ const MODEL_SHEET_SNAP_POINT = '80%';
 interface ModelSheetProps {
   /** 全部供应商，弹层内部只留已配置密钥的那些 */
   providers: ProviderStatus[];
-  /** 当前生效的模型，它的供应商排最前，它所在的行亮选中态 */
-  value: ModelConfig;
+  /** 当前生效的模型，它的供应商排最前，它所在的行亮选中态，角色没有默认模型时为 null，哪一行都不亮 */
+  value: ModelConfig | null;
   /** Agent 默认模型，它的供应商排第二，Agent 详情页不传，那里的当前值就是 Agent 默认 */
   agentDefault?: ModelConfig | null;
   /** 点选回调，一次回传供应商与模型 */
@@ -144,15 +144,15 @@ export const ModelSheet = React.forwardRef<ActionSheetHandle, ModelSheetProps>(
       () =>
         orderForSelector(
           providers.filter((p) => p.hasAuth),
-          value.provider,
+          value?.provider,
           agentDefault?.provider,
           lastUsedProviderId
         ).map((p) => p.id),
-      [providers, value.provider, agentDefault?.provider, lastUsedProviderId]
+      [providers, value?.provider, agentDefault?.provider, lastUsedProviderId]
     );
 
     const [cap, setCap] = useState(() =>
-      providerIds.includes(value.provider)
+      value && providerIds.includes(value.provider)
         ? value.provider
         : providerIds[0] ?? ''
     );
@@ -163,14 +163,14 @@ export const ModelSheet = React.forwardRef<ActionSheetHandle, ModelSheetProps>(
     useEffect(() => {
       logger.info(
         `[ModelSheet] provider order=${providerIds.join(',')} current=${
-          value.provider
+          value?.provider ?? 'none'
         } agentDefault=${agentDefault?.provider ?? 'none'} lastUsed=${
           lastUsedProviderId ?? 'none'
         }`
       );
     }, [
       providerIds,
-      value.provider,
+      value?.provider,
       agentDefault?.provider,
       lastUsedProviderId,
     ]);
@@ -234,7 +234,7 @@ export const ModelSheet = React.forwardRef<ActionSheetHandle, ModelSheetProps>(
               key={modelId}
               provider={capProvider}
               modelId={modelId}
-              cur={value.provider === cap && value.model === modelId}
+              cur={value?.provider === cap && value?.model === modelId}
               first={index === 0}
               onPress={() => handlePick(modelId)}
             />
