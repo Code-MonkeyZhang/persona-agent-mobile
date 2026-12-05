@@ -447,7 +447,8 @@ export interface AgentInfo {
   id: string;
   name: string;
   description?: string;
-  defaultModel: ModelConfig;
+  /** 默认模型，初始角色照模板建出来又跳过引导的模型页时为 null，消费方按可空处理 */
+  defaultModel: ModelConfig | null;
   systemPrompt: string;
   maxSteps: number;
   skillNames: string[];
@@ -464,12 +465,12 @@ export interface AgentInfo {
   updatedAt: number;
 }
 
-/** PUT /api/agents/:id 的局部更新字段，全部可选，只传需要修改的项 */
+/** PUT /api/agents/:id 的局部更新字段，全部可选，只传需要修改的项，defaultModel 传 null 表示清空 */
 export interface AgentUpdateInput {
   name?: string;
   description?: string;
   systemPrompt?: string;
-  defaultModel?: ModelConfig;
+  defaultModel?: ModelConfig | null;
   maxSteps?: number;
   voiceId?: string;
   voiceLanguage?: string;
