@@ -35,6 +35,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import {
   CheckCircle,
   ChevronUp,
+  Compass,
   FilePlus,
   FileText,
   Globe,
@@ -122,6 +123,14 @@ const TOOL_ICONS: Record<string, IconComponent> = {
   bash_output: TerminalSquare,
   bash_kill: TerminalSquare,
   web_fetch: Globe,
+  navigate: Compass,
+  snapshot: Compass,
+  read: Compass,
+  screenshot: Compass,
+  click: Compass,
+  type: Compass,
+  wait: Compass,
+  scroll: Compass,
   show_pose: Smile,
   get_current_pose: Smile,
 };
