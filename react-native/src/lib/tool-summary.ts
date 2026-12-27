@@ -3,7 +3,8 @@
  * @description 工具调用参数摘要与动向句的纯函数，react-native 侧的镜像文件。
  *   - 权威版本在 persona-agent dev 的 packages/shared/src/tool-summary.ts，
  *     本文件整块镜像维护，两处改动需同步，这是跨仓纪律
- *   - 唯一偏差是 hostnameFromUrl 用正则实现，RN 的类型环境不带 WHATWG URL 全局
+ *   - 唯一偏差是 hostnameFromUrl 用正则实现，RN 的类型环境不带 WHATWG URL 全局，
+ *     isSnapshotRef 留在本文件，shared 把它放在 browser.ts 而这里没有镜像那个文件
  *   - 零 react-native 依赖，jest 可直接 import，镜像口径由 __tests__/tool-summary.test.ts 锁定
  *   - 演出的动作与气泡名单取自 lib/performance，那是 shared 的 performance.ts 的镜像
  */
@@ -69,6 +70,15 @@ function hostnameFromUrl(url: string): string {
 }
 
 /**
+ * 值是不是一个裸的快照编号，形如 e12，iframe 里的形如 f1e3
+ * shared 把它放在 browser.ts，mobile 没有镜像那个文件，这里保留同一份实现
+ * @param value 待判断的字符串
+ */
+function isSnapshotRef(value: string): boolean {
+  return /^(?:f\d+)?e\d+$/.test(value);
+}
+
+/**
  * 剥掉工具全名的条目前缀，返回短名。
  * 全名格式为条目id__短名，按第一个双下划线切分，无前缀的原样返回。
  * @param toolName 工具全名或短名
@@ -83,10 +93,12 @@ export function shortToolName(toolName: string): string {
  * 摘要只取关键参数字段，缺参返回空串由调用方走文案回退，掩码先于截断执行
  * @param toolName 工具全名或短名
  * @param toolInput 解析后的入参对象
+ * @param resolveRef 把快照编号换成元素名的回调，浏览器分组的点击与填写用它，缺省时摘要留编号
  */
 export function summarizeToolInput(
   toolName: string,
-  toolInput?: Record<string, unknown>
+  toolInput?: Record<string, unknown>,
+  resolveRef?: (ref: string) => string | undefined
 ): string {
   if (!toolInput) return '';
   const str = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -106,6 +118,28 @@ export function summarizeToolInput(
       break;
     case 'web_fetch':
       summary = hostnameFromUrl(str(toolInput.url));
+      break;
+    case 'navigate':
+      // 后退时没有网址，摘要为空，动向句只说正在打开
+      summary = hostnameFromUrl(str(toolInput.url));
+      break;
+    case 'snapshot':
+    case 'read':
+    case 'screenshot':
+      summary = '';
+      break;
+    case 'click':
+    case 'type': {
+      // 换不到元素名时摘要留编号，动向句遇到裸编号退回通用文案
+      const ref = str(toolInput.ref);
+      summary = resolveRef?.(ref) || ref;
+      break;
+    }
+    case 'wait':
+      summary = str(toolInput.text);
+      break;
+    case 'scroll':
+      summary = '';
       break;
     case 'show_pose': {
       const { motion, bubble } = toolInput;
@@ -180,11 +214,39 @@ export function stepPhrase<T extends NarrationStep>(
       return step.detail
         ? `${t('live.webfetch')} ${step.detail}`
         : t('live.webfetchFallback');
+    case 'navigate':
+      return step.detail
+        ? `${t('live.browserOpen')} ${step.detail}`
+        : t('live.browserOpen');
+    case 'snapshot':
+      return t('live.browserSnapshot');
+    case 'read':
+      return t('live.browserRead');
+    case 'screenshot':
+      return t('live.browserScreenshot');
+    case 'click':
+      return clickOrType('live.browserClick', 'live.browserClickFallback');
+    case 'type':
+      return clickOrType('live.browserType', 'live.browserTypeFallback');
+    case 'wait':
+      return t('live.browserWait');
+    case 'scroll':
+      return t('live.browserScroll');
     case 'show_pose':
       return t('live.showPose');
     case 'get_current_pose':
       return t('live.getPose');
     default:
       return `${t('live.executing')} ${shortToolName(step.tool)}`;
+  }
+
+  /**
+   * 点击与填写的动向句。摘要已是元素名时接在动词后面，
+   * 摘要为空或还是裸编号时用通用文案，历史行没有编号表就是这种情况。
+   */
+  function clickOrType(verb: string, fallback: string): string {
+    return step.detail && !isSnapshotRef(step.detail)
+      ? `${t(verb)} ${step.detail}`
+      : t(fallback);
   }
 }

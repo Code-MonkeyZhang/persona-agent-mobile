@@ -16,6 +16,16 @@ const dict: Record<string, string> = {
   'live.thinking': '思考中',
   'live.read': '正在读取',
   'live.bash': '运行',
+  'live.browserOpen': '正在打开',
+  'live.browserSnapshot': '正在查看页面结构',
+  'live.browserRead': '正在读取网页正文',
+  'live.browserScreenshot': '正在截图',
+  'live.browserClick': '正在点击',
+  'live.browserClickFallback': '正在点击页面元素',
+  'live.browserType': '正在填写',
+  'live.browserTypeFallback': '正在填写输入框',
+  'live.browserWait': '正在等待页面变化',
+  'live.browserScroll': '正在滚动页面',
   'live.executing': '正在执行',
 };
 
@@ -107,5 +117,49 @@ describe('stepPhrase', () => {
     expect(stepPhrase(t, { tool: 'deepwiki__search', detail: '' })).toBe(
       '正在执行 search'
     );
+  });
+
+  it('浏览器四件工具的动向句与摘要镜像共享包', () => {
+    expect(
+      stepPhrase(t, {
+        tool: 'built_in_browser__navigate',
+        detail: 'example.com',
+      })
+    ).toBe('正在打开 example.com');
+    expect(stepPhrase(t, { tool: 'navigate', detail: '' })).toBe('正在打开');
+    expect(stepPhrase(t, { tool: 'snapshot', detail: '' })).toBe(
+      '正在查看页面结构'
+    );
+    expect(stepPhrase(t, { tool: 'read', detail: '' })).toBe(
+      '正在读取网页正文'
+    );
+    expect(stepPhrase(t, { tool: 'screenshot', detail: '' })).toBe('正在截图');
+    expect(
+      summarizeToolInput('navigate', { url: 'https://example.com/a' })
+    ).toBe('example.com');
+    expect(summarizeToolInput('snapshot', { tabId: 't1' })).toBe('');
+  });
+
+  it('浏览器四件交互工具的动向句与摘要镜像共享包，裸编号退回通用文案', () => {
+    expect(
+      stepPhrase(t, { tool: 'built_in_browser__click', detail: '搜索' })
+    ).toBe('正在点击 搜索');
+    expect(stepPhrase(t, { tool: 'click', detail: 'e12' })).toBe(
+      '正在点击页面元素'
+    );
+    expect(stepPhrase(t, { tool: 'type', detail: 'f1e3' })).toBe(
+      '正在填写输入框'
+    );
+    expect(stepPhrase(t, { tool: 'wait', detail: '' })).toBe(
+      '正在等待页面变化'
+    );
+    expect(stepPhrase(t, { tool: 'scroll', detail: '' })).toBe('正在滚动页面');
+
+    const resolveRef = (ref: string): string | undefined =>
+      ref === 'e5' ? '搜索' : undefined;
+    expect(summarizeToolInput('click', { ref: 'e5' }, resolveRef)).toBe('搜索');
+    expect(summarizeToolInput('click', { ref: 'e9' }, resolveRef)).toBe('e9');
+    expect(summarizeToolInput('wait', { text: '结果' })).toBe('结果');
+    expect(summarizeToolInput('scroll', { direction: 'up' })).toBe('');
   });
 });
